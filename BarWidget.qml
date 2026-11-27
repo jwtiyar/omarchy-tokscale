@@ -34,8 +34,14 @@ Panel {
     var resolved = Qt.resolvedUrl("open-tokscale.sh").toString().replace(/^file:\/\//, "")
     return resolved !== "" ? resolved : ((Quickshell.env("HOME") || "") + "/.config/omarchy/plugins/jwty.tokscale/open-tokscale.sh")
   }
+  readonly property string updateCommand: {
+    var resolved = Qt.resolvedUrl("update-tokscale.sh").toString().replace(/^file:\/\//, "")
+    return resolved !== "" ? resolved : ((Quickshell.env("HOME") || "") + "/.config/omarchy/plugins/jwty.tokscale/update-tokscale.sh")
+  }
 
   readonly property int refreshIntervalSec: Math.max(15, Number(setting("refreshIntervalSec", 60)) || 60)
+  readonly property bool autoUpdateCli: setting("autoUpdateCli", false) === true
+  readonly property int updateCheckIntervalHours: Math.max(1, Math.min(168, Number(setting("updateCheckIntervalHours", 24)) || 24))
 
   // Period options: Day, Week, Month, All Time
   property string selectedPeriod: {
@@ -76,6 +82,9 @@ Panel {
   property var topEntries: []
   property var topAppEntries: []
   property bool refreshing: false
+  property bool updatingCli: false
+  property bool forceCliUpdate: false
+  property string cliUpdateNotice: ""
   property bool hasError: false
   property string errorMessage: ""
   readonly property bool missingCli: hasError && errorMessage === "tokscale not found in PATH"
@@ -83,7 +92,7 @@ Panel {
   function formatAppName(slug) {
     var s = String(slug || "unknown").toLowerCase()
     if (s === "antigravity-cli") return "AGY CLI"
-    if (s === "antigravity") return "AGY"
+    if (s === "antigravity" || s === "antigravity-extension") return "AGY"
     if (s === "dsh") return "DeepSeek Harness"
     if (s === "omp") return "Oh My Pi (OMP)"
     if (s === "opencode") return "OpenCode"
@@ -161,6 +170,30 @@ Panel {
     if (statusProcess.running) return
     refreshing = true
     statusProcess.running = true
+  }
+
+  function checkForCliUpdate(force) {
+    if (updateProcess.running) return
+    if (!force && (!root.autoUpdateCli || root.missingCli)) return
+    root.forceCliUpdate = !!force
+    root.updatingCli = true
+    updateProcess.running = true
+  }
+
+  function parseUpdateResult(raw) {
+    try {
+      var trimmed = String(raw || "").trim()
+      if (!trimmed) return
+      var parsed = JSON.parse(trimmed)
+      if (parsed && parsed.status === "updated") {
+        var ver = String(parsed.current || parsed.latest || "").replace(/[^0-9A-Za-z.+-]/g, "").slice(0, 32)
+        root.cliUpdateNotice = ver !== "" ? ("Updated CLI to v" + ver) : "Updated Tokscale CLI"
+        cliUpdateNoticeTimer.restart()
+        root.refresh()
+      }
+    } catch (e) {
+      console.warn("jwty.tokscale update parse error", e)
+    }
   }
 
   function launchApp() {
@@ -250,7 +283,8 @@ Panel {
         var appMap = {}
         for (var j = 0; j < parsed.entries.length; j++) {
           var appItem = parsed.entries[j]
-          var appKey = appItem.client || "other"
+          var rawClient = String(appItem.client || "other").toLowerCase()
+          var appKey = rawClient === "antigravity-extension" ? "antigravity" : rawClient
           if (!appMap[appKey]) {
             appMap[appKey] = {
               name: appKey,
@@ -331,6 +365,45 @@ Panel {
     onTriggered: root.refresh()
   }
 
+  Process {
+    id: updateProcess
+    command: root.forceCliUpdate
+      ? [root.updateCommand, "--force", "--interval-hours", String(root.updateCheckIntervalHours)]
+      : [root.updateCommand, "--interval-hours", String(root.updateCheckIntervalHours)]
+    running: false
+    stdout: StdioCollector {
+      waitForEnd: true
+      onStreamFinished: root.parseUpdateResult(text)
+    }
+    onExited: function() {
+      root.updatingCli = false
+      root.forceCliUpdate = false
+    }
+  }
+
+  Timer {
+    id: startupUpdateTimer
+    interval: 15000
+    running: root.autoUpdateCli && !root.missingCli
+    repeat: false
+    onTriggered: root.checkForCliUpdate(false)
+  }
+
+  Timer {
+    id: updateTimer
+    interval: root.updateCheckIntervalHours * 3600 * 1000
+    running: root.autoUpdateCli && !root.missingCli
+    repeat: true
+    onTriggered: root.checkForCliUpdate(false)
+  }
+
+  Timer {
+    id: cliUpdateNoticeTimer
+    interval: 15000
+    repeat: false
+    onTriggered: root.cliUpdateNotice = ""
+  }
+
   IpcHandler {
     target: "jwty.tokscale"
     function refresh(): string { root.refresh(); return "ok" }
@@ -340,6 +413,7 @@ Panel {
     function launch(): string { root.launchApp(); return "ok" }
     function setPeriod(p: string): string { root.selectPeriod(p); return "ok" }
     function setMode(m: string): string { root.breakdownMode = m; return "ok" }
+    function updateCli(): string { root.checkForCliUpdate(true); return "ok" }
   }
 
   visible: true
@@ -639,6 +713,29 @@ Panel {
               font.family: root.fontFamily
               font.pixelSize: Style.font.caption
             }
+          }
+        }
+
+        // CLI update notice
+        BorderSurface {
+          visible: !root.missingCli && root.cliUpdateNotice !== ""
+          width: parent.width
+          implicitHeight: visible ? (cliUpdateText.implicitHeight + Style.space(12)) : 0
+          radius: Style.cornerRadius
+          color: Qt.rgba(root.emeraldColor.r, root.emeraldColor.g, root.emeraldColor.b, 0.08)
+          borderSpec: Border.controlSpec("normal", Qt.rgba(root.emeraldColor.r, root.emeraldColor.g, root.emeraldColor.b, 0.35), root.emeraldColor)
+
+          Text {
+            id: cliUpdateText
+            anchors.centerIn: parent
+            width: parent.width - Style.space(16)
+            wrapMode: Text.Wrap
+            textFormat: Text.PlainText
+            text: root.cliUpdateNotice
+            color: root.emeraldColor
+            font.family: root.fontFamily
+            font.pixelSize: Style.font.caption
+            font.bold: true
           }
         }
 
