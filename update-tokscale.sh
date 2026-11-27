@@ -86,15 +86,14 @@ if [ -z "$PM" ]; then
 fi
 
 LATEST_VER=""
-if command -v curl >/dev/null 2>&1; then
-  RESP="$(curl -fsSL --max-time 10 --max-filesize 262144 "https://registry.npmjs.org/tokscale/latest" 2>/dev/null || true)"
+CURL_BIN="$(command -v curl || true)"
+if [ -n "$CURL_BIN" ]; then
+  RESP="$(curl -fsL --max-time 10 --max-filesize 262144 "https://registry.npmjs.org/tokscale/latest" || true)"
   if [ -n "$RESP" ]; then
-    if command -v node >/dev/null 2>&1; then
-      LATEST_VER="$(printf '%s' "$RESP" | node -e 'try{const d=JSON.parse(require("fs").readFileSync(0,"utf8"));if(d&&typeof d.version==="string")process.stdout.write(d.version)}catch{}' 2>/dev/null || true)"
-    elif command -v jq >/dev/null 2>&1; then
+    if command -v jq >/dev/null 2>&1; then
       LATEST_VER="$(printf '%s' "$RESP" | jq -r '.version // empty' 2>/dev/null || true)"
-    elif command -v python3 >/dev/null 2>&1; then
-      LATEST_VER="$(printf '%s' "$RESP" | python3 -c 'import sys,json; d=json.load(sys.stdin); v=d.get("version",""); print(v if isinstance(v,str) else "", end="")' 2>/dev/null || true)"
+    else
+      LATEST_VER="$(printf '%s' "$RESP" | grep -oE '"version":"[^"]+"' | head -n1 | cut -d'"' -f4 || true)"
     fi
   fi
 elif command -v npm >/dev/null 2>&1; then
