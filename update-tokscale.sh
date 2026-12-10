@@ -116,22 +116,23 @@ fi
 UPGRADE_OK=0
 case "$PM" in
   npm)
-    if timeout 120s npm install -g tokscale@latest >/dev/null 2>&1; then UPGRADE_OK=1; fi
+    if timeout 120s npm install -g "tokscale@$LATEST_VER" >/dev/null 2>&1; then UPGRADE_OK=1; fi
     ;;
   pnpm)
-    if timeout 120s pnpm add -g tokscale@latest >/dev/null 2>&1; then UPGRADE_OK=1; fi
+    if timeout 120s pnpm add -g "tokscale@$LATEST_VER" >/dev/null 2>&1; then UPGRADE_OK=1; fi
     ;;
   bun)
-    if timeout 120s bun add -g tokscale@latest >/dev/null 2>&1; then UPGRADE_OK=1; fi
+    if timeout 120s bun add -g "tokscale@$LATEST_VER" >/dev/null 2>&1; then UPGRADE_OK=1; fi
     ;;
 esac
 
 if [ "$UPGRADE_OK" -eq 1 ]; then
   NEW_VER="$(tokscale --version 2>/dev/null | awk '{print $NF}' | tr -d '\r' || true)"
-  if ! [[ "$NEW_VER" =~ $SEMVER_RE ]]; then
-    NEW_VER="$LATEST_VER"
+  if [[ "$NEW_VER" =~ $SEMVER_RE ]] && [ "$NEW_VER" = "$LATEST_VER" ]; then
+    printf '{"status":"updated","previous":"%s","current":"%s","latest":"%s","manager":"%s"}\n' "$CURRENT_VER" "$NEW_VER" "$LATEST_VER" "$PM"
+  else
+    printf '{"status":"error","current":"%s","latest":"%s","manager":"%s","message":"Installed version does not match the confirmed version"}\n' "${NEW_VER:-unknown}" "$LATEST_VER" "$PM"
   fi
-  printf '{"status":"updated","previous":"%s","current":"%s","latest":"%s","manager":"%s"}\n' "$CURRENT_VER" "$NEW_VER" "$LATEST_VER" "$PM"
 else
   printf '{"status":"error","current":"%s","latest":"%s","manager":"%s","message":"Upgrade failed"}\n' "$CURRENT_VER" "$LATEST_VER" "$PM"
 fi

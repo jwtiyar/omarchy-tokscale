@@ -131,7 +131,7 @@ When enabled:
 
 - `update-tokscale.sh` queries the fixed HTTPS endpoint `https://registry.npmjs.org/tokscale/latest` (10-second timeout, 256 KiB response limit) at most once every `updateCheckIntervalHours` hours (default `24`, range `1–168`).
 - The last-check timestamp and lock file are stored under `${XDG_CACHE_HOME:-$HOME/.cache}/omarchy-tokscale/`.
-- Only existing global `npm`, `pnpm`, or `bun` installations are updated (`npm install -g tokscale@latest`, `pnpm add -g tokscale@latest`, or `bun add -g tokscale@latest`). If `tokscale` is missing (manual setup is still required) or managed outside `npm`/`pnpm`/`bun`, no install or upgrade runs.
+- Only existing global `npm`, `pnpm`, or `bun` installations are updated, pinned to the exact version confirmed from the npm registry (`npm install -g tokscale@<version>`, and the `pnpm`/`bun` equivalents). The installed version is verified against the confirmed one before an update is reported as successful. If `tokscale` is missing (manual setup is still required) or managed outside `npm`/`pnpm`/`bun`, no install or upgrade runs.
 
 To enable background CLI updates in `~/.config/omarchy/shell.json`, add `"autoUpdateCli": true` to your `jwty.tokscale` widget entry:
 
