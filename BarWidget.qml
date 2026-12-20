@@ -78,6 +78,7 @@ Panel {
   property real totalOutput: 0
   property real totalCache: 0
   property int totalMessages: 0
+  property string cliVersion: ""
   property string topClient: ""
   property string breakdownMode: "models" // "models" | "apps"
   property var topEntries: []
@@ -147,7 +148,7 @@ Panel {
     if (missingCli) return "Tokscale setup required"
     if (hasError && totalTokens === 0) return "tokscale error"
     if (refreshing && totalTokens === 0) return "…"
-    return formatTokens(totalTokens) + " (" + formatCost(totalCost) + ")"
+    return (root.cliVersion !== "" ? "v" + root.cliVersion + " · " : "") + formatTokens(totalTokens) + " (" + formatCost(totalCost) + ")"
   }
 
   readonly property string tooltipText: {
@@ -158,12 +159,13 @@ Panel {
       "Total: " + formatTokens(totalTokens) + " · " + formatCost(totalCost),
       "Input: " + formatTokens(totalInput) + "  Output: " + formatTokens(totalOutput),
       "Cache: " + formatTokens(totalCache) + " (" + Math.round(cacheRatio * 100) + "%)",
-      "Requests: " + totalMessages,
-      "",
-      "Left-click: Toggle dashboard popup",
-      "Middle-click: Refresh data",
-      "Right-click: Open Tokscale TUI"
+      "Requests: " + totalMessages
     ]
+    if (cliVersion !== "") lines.push("CLI: v" + cliVersion)
+    lines.push("")
+    lines.push("Left-click: Toggle dashboard popup")
+    lines.push("Middle-click: Refresh data")
+    lines.push("Right-click: Open Tokscale TUI")
     return lines.join("\n")
   }
 
@@ -233,6 +235,7 @@ Panel {
       root.totalTokens = inp + out + cRead + cWrite
       root.totalCost = Number(parsed.totalCost || 0)
       root.totalMessages = Number(parsed.totalMessages || 0)
+      root.cliVersion = String(parsed.cliVersion || "")
 
       if (Array.isArray(parsed.entries) && parsed.entries.length > 0) {
         // 1. Models: aggregate by model name to show total per model across all clients
@@ -518,6 +521,15 @@ Panel {
               font.pixelSize: Style.font.caption
               font.bold: true
               font.letterSpacing: 1.2
+            }
+
+            Text {
+              anchors.verticalCenter: parent.verticalCenter
+              text: root.cliVersion !== "" ? "v" + root.cliVersion : ""
+              visible: root.cliVersion !== ""
+              color: root.subtleText
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
             }
 
             Rectangle {

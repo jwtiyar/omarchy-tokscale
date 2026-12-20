@@ -24,11 +24,21 @@ if command -v tokscale >/dev/null 2>&1; then
     fi
   fi
   tokscale antigravity sync >/dev/null 2>&1 || true
+  CLI_VERSION="$(tokscale --version 2>/dev/null | awk '{print $NF}')"
+  RC=0
   if [ -n "$FLAG" ]; then
-    exec tokscale "$FLAG" --json --no-spinner
+    OUT="$(tokscale "$FLAG" --json --no-spinner)" && RC=0 || RC=$?
   else
-    exec tokscale --json --no-spinner
+    OUT="$(tokscale --json --no-spinner)" && RC=0 || RC=$?
   fi
+  if [ -n "$OUT" ]; then
+    if [ -n "$CLI_VERSION" ] && command -v jq >/dev/null 2>&1; then
+      printf '%s\n' "$OUT" | jq --arg v "$CLI_VERSION" '. + {cliVersion: $v}' 2>/dev/null || printf '%s\n' "$OUT"
+    else
+      printf '%s\n' "$OUT"
+    fi
+  fi
+  exit "$RC"
 else
   echo '{"error":"tokscale not found in PATH"}'
   exit 1
