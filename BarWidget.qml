@@ -416,7 +416,11 @@ Panel {
     function launch(): string { root.launchApp(); return "ok" }
     function setPeriod(p: string): string { root.selectPeriod(p); return "ok" }
     function setMode(m: string): string { root.breakdownMode = m; return "ok" }
-    function updateCli(): string { root.checkForCliUpdate(true); return "ok" }
+    function updateCli(): string {
+      if (!root.autoUpdateCli || root.missingCli) return "disabled"
+      root.checkForCliUpdate(true)
+      return "ok"
+    }
   }
 
   visible: true
