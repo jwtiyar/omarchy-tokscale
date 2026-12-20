@@ -870,14 +870,6 @@ Panel {
                 Text { text: "Out " + root.formatTokens(root.totalOutput); color: root.subtleText; font.family: root.fontFamily; font.pixelSize: Style.font.caption }
               }
             }
-
-            Text {
-              visible: root.pluginVersion !== ""
-              text: "Plugin v" + root.pluginVersion
-              color: root.subtleText
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
-            }
           }
         }
 
@@ -1155,6 +1147,17 @@ Panel {
               root.launchApp()
             }
           }
+        }
+
+        // Version footer — bottom corner of the popup
+        Text {
+          visible: root.pluginVersion !== ""
+          width: parent.width
+          horizontalAlignment: Text.AlignRight
+          text: "v" + root.pluginVersion
+          color: root.subtleText
+          font.family: root.fontFamily
+          font.pixelSize: Style.font.caption
         }
       }
     }
