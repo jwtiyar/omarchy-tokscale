@@ -3,6 +3,7 @@ import QtQuick.Controls
 import Quickshell
 import Quickshell.Io
 import qs.Commons
+import qs.Commons as Commons
 import qs.Ui
 import qs.Ui as Ui
 
@@ -13,11 +14,11 @@ Panel {
   ipcTarget: "jwty.tokscale"
   manageIpc: false
 
-  readonly property color foreground: bar ? bar.barForeground : Color.foreground
+  readonly property color foreground: bar ? bar.barForeground : Commons.Color.foreground
   readonly property color dim: Qt.darker(foreground, 1.45)
   readonly property color subtleText: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.55)
   readonly property color ultraSubtle: Qt.rgba(foreground.r, foreground.g, foreground.b, 0.08)
-  readonly property color accentColor: Color.accent
+  readonly property color accentColor: Commons.Color.accent
   readonly property color cyanColor: "#00d2ff"
   readonly property color emeraldColor: "#10b981"
   readonly property color amberColor: "#f59e0b"
@@ -680,7 +681,7 @@ Panel {
               wrapMode: TextEdit.Wrap
               color: root.foreground
               selectionColor: root.accentColor
-              selectedTextColor: Color.background
+              selectedTextColor: Commons.Color.background
               font.family: "monospace"
               font.pixelSize: Style.font.bodySmall
             }
