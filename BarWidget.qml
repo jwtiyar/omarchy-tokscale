@@ -148,7 +148,7 @@ Panel {
     if (missingCli) return "Tokscale setup required"
     if (hasError && totalTokens === 0) return "tokscale error"
     if (refreshing && totalTokens === 0) return "…"
-    return (root.pluginVersion !== "" ? "v" + root.pluginVersion + " · " : "") + formatTokens(totalTokens) + " (" + formatCost(totalCost) + ")"
+    return formatTokens(totalTokens) + " (" + formatCost(totalCost) + ")"
   }
 
   readonly property string tooltipText: {
@@ -159,13 +159,12 @@ Panel {
       "Total: " + formatTokens(totalTokens) + " · " + formatCost(totalCost),
       "Input: " + formatTokens(totalInput) + "  Output: " + formatTokens(totalOutput),
       "Cache: " + formatTokens(totalCache) + " (" + Math.round(cacheRatio * 100) + "%)",
-      "Requests: " + totalMessages
+      "Requests: " + totalMessages,
+      "",
+      "Left-click: Toggle dashboard popup",
+      "Middle-click: Refresh data",
+      "Right-click: Open Tokscale TUI"
     ]
-    if (pluginVersion !== "") lines.push("Plugin: v" + pluginVersion)
-    lines.push("")
-    lines.push("Left-click: Toggle dashboard popup")
-    lines.push("Middle-click: Refresh data")
-    lines.push("Right-click: Open Tokscale TUI")
     return lines.join("\n")
   }
 
@@ -870,6 +869,14 @@ Panel {
                 Rectangle { anchors.verticalCenter: parent.verticalCenter; width: 6; height: 6; radius: 3; color: root.emeraldColor }
                 Text { text: "Out " + root.formatTokens(root.totalOutput); color: root.subtleText; font.family: root.fontFamily; font.pixelSize: Style.font.caption }
               }
+            }
+
+            Text {
+              visible: root.pluginVersion !== ""
+              text: "Plugin v" + root.pluginVersion
+              color: root.subtleText
+              font.family: root.fontFamily
+              font.pixelSize: Style.font.caption
             }
           }
         }
