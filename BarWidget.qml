@@ -523,15 +523,6 @@ Panel {
               font.letterSpacing: 1.2
             }
 
-            Text {
-              anchors.verticalCenter: parent.verticalCenter
-              text: root.pluginVersion !== "" ? "v" + root.pluginVersion : ""
-              visible: root.pluginVersion !== ""
-              color: root.subtleText
-              font.family: root.fontFamily
-              font.pixelSize: Style.font.caption
-            }
-
             Rectangle {
               id: refreshButton
               anchors.verticalCenter: parent.verticalCenter
