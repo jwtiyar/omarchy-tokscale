@@ -24,7 +24,10 @@ if command -v tokscale >/dev/null 2>&1; then
     fi
   fi
   tokscale antigravity sync >/dev/null 2>&1 || true
-  CLI_VERSION="$(tokscale --version 2>/dev/null | awk '{print $NF}')"
+  PLUGIN_VERSION=""
+  if [ -f "${SCRIPT_DIR}/manifest.json" ] && command -v jq >/dev/null 2>&1; then
+    PLUGIN_VERSION="$(jq -r '.version // empty' "${SCRIPT_DIR}/manifest.json" 2>/dev/null || true)"
+  fi
   RC=0
   if [ -n "$FLAG" ]; then
     OUT="$(tokscale "$FLAG" --json --no-spinner)" && RC=0 || RC=$?
@@ -32,8 +35,8 @@ if command -v tokscale >/dev/null 2>&1; then
     OUT="$(tokscale --json --no-spinner)" && RC=0 || RC=$?
   fi
   if [ -n "$OUT" ]; then
-    if [ -n "$CLI_VERSION" ] && command -v jq >/dev/null 2>&1; then
-      printf '%s\n' "$OUT" | jq --arg v "$CLI_VERSION" '. + {cliVersion: $v}' 2>/dev/null || printf '%s\n' "$OUT"
+    if [ -n "$PLUGIN_VERSION" ]; then
+      printf '%s\n' "$OUT" | jq --arg v "$PLUGIN_VERSION" '. + {pluginVersion: $v}' 2>/dev/null || printf '%s\n' "$OUT"
     else
       printf '%s\n' "$OUT"
     fi

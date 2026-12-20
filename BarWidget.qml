@@ -78,7 +78,7 @@ Panel {
   property real totalOutput: 0
   property real totalCache: 0
   property int totalMessages: 0
-  property string cliVersion: ""
+  property string pluginVersion: ""
   property string topClient: ""
   property string breakdownMode: "models" // "models" | "apps"
   property var topEntries: []
@@ -148,7 +148,7 @@ Panel {
     if (missingCli) return "Tokscale setup required"
     if (hasError && totalTokens === 0) return "tokscale error"
     if (refreshing && totalTokens === 0) return "…"
-    return (root.cliVersion !== "" ? "v" + root.cliVersion + " · " : "") + formatTokens(totalTokens) + " (" + formatCost(totalCost) + ")"
+    return (root.pluginVersion !== "" ? "v" + root.pluginVersion + " · " : "") + formatTokens(totalTokens) + " (" + formatCost(totalCost) + ")"
   }
 
   readonly property string tooltipText: {
@@ -161,7 +161,7 @@ Panel {
       "Cache: " + formatTokens(totalCache) + " (" + Math.round(cacheRatio * 100) + "%)",
       "Requests: " + totalMessages
     ]
-    if (cliVersion !== "") lines.push("CLI: v" + cliVersion)
+    if (pluginVersion !== "") lines.push("Plugin: v" + pluginVersion)
     lines.push("")
     lines.push("Left-click: Toggle dashboard popup")
     lines.push("Middle-click: Refresh data")
@@ -235,7 +235,7 @@ Panel {
       root.totalTokens = inp + out + cRead + cWrite
       root.totalCost = Number(parsed.totalCost || 0)
       root.totalMessages = Number(parsed.totalMessages || 0)
-      root.cliVersion = String(parsed.cliVersion || "")
+      root.pluginVersion = String(parsed.pluginVersion || "")
 
       if (Array.isArray(parsed.entries) && parsed.entries.length > 0) {
         // 1. Models: aggregate by model name to show total per model across all clients
@@ -525,8 +525,8 @@ Panel {
 
             Text {
               anchors.verticalCenter: parent.verticalCenter
-              text: root.cliVersion !== "" ? "v" + root.cliVersion : ""
-              visible: root.cliVersion !== ""
+              text: root.pluginVersion !== "" ? "v" + root.pluginVersion : ""
+              visible: root.pluginVersion !== ""
               color: root.subtleText
               font.family: root.fontFamily
               font.pixelSize: Style.font.caption
