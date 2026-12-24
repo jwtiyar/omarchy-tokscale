@@ -2,7 +2,7 @@
   "schemaVersion": 1,
   "id": "jwty.tokscale",
   "name": "Tokscale",
-  "version": "1.4.0",
+  "version": "1.5.0",
   "author": "jwty",
   "license": "MIT",
   "description": "Tokscale token usage and spend widget for the Omarchy status bar.",
@@ -49,7 +49,7 @@
       {
         "key": "autoUpdateCli",
         "type": "boolean",
-        "label": "Auto-update Tokscale CLI",
+        "label": "Check for Tokscale CLI updates",
         "defaultValue": false
       },
       {

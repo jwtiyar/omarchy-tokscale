@@ -12,7 +12,7 @@ Shows daily, weekly, monthly, or all-time token count and spend on the bar, with
 - **Dashboard popup:** Left-click to inspect tokens, spend, cache rates, request counts, and breakdowns grouped by model or client application.
 - **Time ranges:** Filter by today, this week, this month, or all time.
 - **TUI shortcut:** Right-click to launch or focus `tokscale tui` in the terminal.
-- **Optional automatic CLI updates:** Opt-in background checks (`autoUpdateCli`, disabled by default) can keep an existing `npm`/`pnpm`/`bun` global `tokscale` installation up to date.
+- **Optional CLI update check:** Opt-in background checks (`autoUpdateCli`, disabled by default) report when a newer `tokscale` release exists. The widget never installs or upgrades the CLI.
 - **IPC support:** Control data refreshes and popup state via Quickshell IPC.
 
 ## Requirements
@@ -119,21 +119,22 @@ qs -p ~/omarchy/shell ipc call jwty.tokscale setMode apps
 # Open TUI
 qs -p ~/omarchy/shell ipc call jwty.tokscale launch
 
-# Check and apply Tokscale CLI update
+# Check for a Tokscale CLI update
 qs -p ~/omarchy/shell ipc call jwty.tokscale updateCli
 ```
 
-## Optional automatic CLI updates
+## Optional CLI update checks
 
-Automatic CLI updates are **disabled by default** (`"autoUpdateCli": false`). No background network requests or package-manager commands run unless you opt in.
+CLI update checks are **disabled by default** (`"autoUpdateCli": false`). No background network requests run unless you opt in.
 
 When enabled:
 
 - `update-tokscale.sh` queries the fixed HTTPS endpoint `https://registry.npmjs.org/tokscale/latest` (10-second timeout, 256 KiB response limit) at most once every `updateCheckIntervalHours` hours (default `24`, range `1–168`).
 - The last-check timestamp and lock file are stored under `${XDG_CACHE_HOME:-$HOME/.cache}/omarchy-tokscale/`.
-- Only existing global `npm`, `pnpm`, or `bun` installations are updated, pinned to the exact version confirmed from the npm registry (`npm install -g tokscale@<version>`, and the `pnpm`/`bun` equivalents). The installed version is verified against the confirmed one before an update is reported as successful. If `tokscale` is missing (manual setup is still required) or managed outside `npm`/`pnpm`/`bun`, no install or upgrade runs.
+- The check only compares versions and shows a notice in the popup when a newer release is available. It never downloads or installs the CLI and never runs a package manager. Update the CLI yourself with the install command from Requirements.
+- If `tokscale` is missing (manual setup is still required), no check runs.
 
-To enable background CLI updates in `~/.config/omarchy/shell.json`, add `"autoUpdateCli": true` to your `jwty.tokscale` widget entry:
+To enable background CLI update checks in `~/.config/omarchy/shell.json`, add `"autoUpdateCli": true` to your `jwty.tokscale` widget entry:
 
 ```json
 {
@@ -143,7 +144,7 @@ To enable background CLI updates in `~/.config/omarchy/shell.json`, add `"autoUp
 }
 ```
 
-You can also trigger a one-time check manually via IPC:
+You can also trigger a one-time check manually via IPC (requires `"autoUpdateCli": true`; otherwise it returns `"disabled"`):
 
 ```bash
 qs -p ~/omarchy/shell ipc call jwty.tokscale updateCli

@@ -84,7 +84,6 @@ Panel {
   property var topEntries: []
   property var topAppEntries: []
   property bool refreshing: false
-  property bool updatingCli: false
   property bool forceCliUpdate: false
   property string cliUpdateNotice: ""
   property bool hasError: false
@@ -178,7 +177,6 @@ Panel {
     if (updateProcess.running) return
     if (!force && (!root.autoUpdateCli || root.missingCli)) return
     root.forceCliUpdate = !!force
-    root.updatingCli = true
     updateProcess.running = true
   }
 
@@ -187,11 +185,13 @@ Panel {
       var trimmed = String(raw || "").trim()
       if (!trimmed) return
       var parsed = JSON.parse(trimmed)
-      if (parsed && parsed.status === "updated") {
-        var ver = String(parsed.current || parsed.latest || "").replace(/[^0-9A-Za-z.+-]/g, "").slice(0, 32)
-        root.cliUpdateNotice = ver !== "" ? ("Updated CLI to v" + ver) : "Updated Tokscale CLI"
-        cliUpdateNoticeTimer.restart()
-        root.refresh()
+      if (parsed && parsed.status === "update_available") {
+        var ver = String(parsed.latest || "").replace(/[^0-9A-Za-z.+-]/g, "").slice(0, 32)
+        root.cliUpdateNotice = ver !== ""
+          ? ("Tokscale CLI v" + ver + " available — update it in your terminal")
+          : "Tokscale CLI update available"
+      } else if (parsed && parsed.status === "up_to_date") {
+        root.cliUpdateNotice = ""
       }
     } catch (e) {
       console.warn("jwty.tokscale update parse error", e)
@@ -379,7 +379,6 @@ Panel {
       onStreamFinished: root.parseUpdateResult(text)
     }
     onExited: function() {
-      root.updatingCli = false
       root.forceCliUpdate = false
     }
   }
@@ -398,13 +397,6 @@ Panel {
     running: root.autoUpdateCli && !root.missingCli
     repeat: true
     onTriggered: root.checkForCliUpdate(false)
-  }
-
-  Timer {
-    id: cliUpdateNoticeTimer
-    interval: 15000
-    repeat: false
-    onTriggered: root.cliUpdateNotice = ""
   }
 
   IpcHandler {
